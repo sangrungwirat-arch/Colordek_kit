@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ระบายสีหรรษา</title>
+<meta name="claude:search" content="A coloring book web app for children with original line-art pictures: a princess, a castle, a unicorn, a mermaid, an ice cream, a butterfly and a rocket. Kids tap a color from a big palette and tap any area of the picture to fill it, with undo, eraser, clear and save-as-image. Parents can also add their own line-art images, which are colored with a paint bucket flood fill or a free brush and kept on the device. Bright yellow, pink and teal design that works with touch on iPad and with a mouse on a computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd23f,#231d45);
+  --ink:light-dark(#2b1d3a,#fff6dc);
+  --panel:light-dark(#fff8e1,#322a5e);
+  --pink:#ff4f8b;--teal:#00b3a4;
+  --line:light-dark(#2b1d3a,#120e26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Mali,"Leelawadee UI",Tahoma,sans-serif;overflow:hidden;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px 4px}
+h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:700}
+h1 b{color:var(--pink)}
+header .sp{flex:1}
+.pill{min-height:44px;padding:0 16px;border:3px solid var(--line);border-radius:999px;background:var(--panel);font-weight:700}
+.pill[aria-pressed=false]{opacity:.55}
+
+nav{display:flex;gap:10px;overflow-x:auto;padding:8px 16px 10px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+nav button{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;padding:6px 6px 4px;border:3px solid var(--line);border-radius:16px;background:#fff;color:#2b1d3a;font-size:14px;font-weight:700}
+nav button svg{width:clamp(56px,8vw,76px);height:clamp(56px,8vw,76px);display:block;pointer-events:none}
+nav button[aria-current=true]{background:var(--pink);color:#fff;transform:translateY(-2px);box-shadow:0 4px 0 var(--line)}
+
+main{display:grid;gap:12px;padding:0 16px 14px;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+@media (min-aspect-ratio:1/1) and (min-width:700px){main{grid-template-columns:minmax(0,1fr) minmax(230px,290px);grid-template-rows:minmax(0,1fr)}}
+.paper{container-type:size;display:grid;place-items:center;min-height:200px}
+#art{width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:#fff;border:4px solid var(--line);border-radius:22px;box-shadow:0 8px 0 var(--line);touch-action:manipulation;display:block}
+[hidden]{display:none!important}
+.cv{position:relative;width:min(100cqw,calc(100cqh * var(--ar,1)));aspect-ratio:var(--ar,1);background:#fff;border:4px solid var(--line);border-radius:22px;box-shadow:0 8px 0 var(--line);overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lc{pointer-events:none}
+.cv.brush #cc{cursor:crosshair}.cv:not(.brush) #cc{cursor:pointer}
+nav .add{flex:none;scroll-snap-align:start;position:relative;display:grid;place-items:center;align-content:center;gap:2px;width:clamp(72px,9.5vw,92px);border:3px dashed var(--line);border-radius:16px;background:var(--teal);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+nav .add b{font-size:34px;line-height:1}
+nav .lib{background:var(--pink);border-style:solid;font-family:inherit}
+.libp{position:fixed;inset:0;z-index:8;background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 16px 12px}
+.chips button{flex:none;min-height:44px;padding:0 16px;border:3px solid var(--line);border-radius:999px;background:var(--panel);font-weight:700;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--pink);color:#fff}
+.chips small{font-weight:500;opacity:.75}
+.grid{overflow-y:auto;padding:4px 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start;-webkit-overflow-scrolling:touch}
+.grid button{aspect-ratio:1;border:3px solid var(--line);border-radius:16px;background:#fff;padding:6px;transition:transform .12s}
+.grid button:hover{transform:translateY(-2px)}
+.grid img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.credit{margin:0;padding:6px 16px 12px;font-size:13px}
+.credit a{color:inherit}
+nav .add input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+nav button img{width:clamp(56px,8vw,76px);height:clamp(56px,8vw,76px);object-fit:contain;display:block;pointer-events:none;background:#fff}
+nav button span{max-width:clamp(56px,8vw,76px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cvt button{min-height:44px;border:3px solid var(--line);border-radius:14px;background:#fff;color:#2b1d3a;font-weight:700}
+.cvt [aria-pressed=true]{background:var(--pink);color:#fff}
+.cvt label{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-weight:700}
+.cvt input[type=range]{flex:1;accent-color:var(--pink);height:32px}
+.cvt .del{grid-column:1/-1;background:transparent;color:inherit;border-style:dashed}
+@media not ((min-aspect-ratio:1/1) and (min-width:700px)){.cvt{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center}.cvt label{grid-column:3}.cvt .del{grid-column:4}}
+
+aside{background:var(--panel);border:3px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.now{display:flex;align-items:center;gap:10px;font-weight:700}
+.now i{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);background:var(--c,#ff4f8b);flex:none}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
+.sw button{aspect-ratio:1;min-height:44px;border-radius:50%;border:3px solid var(--line);background:var(--c);padding:0;transition:transform .12s}
+.sw button[aria-pressed=true]{transform:scale(1.15);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--pink)}
+.sw label{position:relative;aspect-ratio:1;min-height:44px;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-weight:700;font-size:22px;cursor:pointer;background:conic-gradient(#ff3b30,#ffd60a,#34c759,#00c7be,#007aff,#8e44ec,#ff3b30)}
+.sw label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.tools button{min-height:48px;border:3px solid var(--line);border-radius:14px;background:#fff;color:#2b1d3a;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.tools button svg{width:22px;height:22px;flex:none}
+.tools .go{background:var(--teal);color:#fff}
+.tools [aria-pressed=true]{background:var(--pink);color:#fff}
+@media not ((min-aspect-ratio:1/1) and (min-width:700px)){
+  aside{display:grid;grid-template-columns:minmax(0,1fr);overflow:visible}
+  .sw{grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}
+  .sw button,.sw label{min-height:0}
+  .now{display:none}
+  .tools{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+  .tools button{font-size:14px;flex-direction:column;gap:0;min-height:52px}
+}
+@media (max-width:480px){.sw{grid-template-columns:repeat(8,minmax(0,1fr))}}
+
+#art .r{fill:#fff;stroke:#2b1d3a;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;cursor:pointer;transition:fill .18s}
+#art .l{fill:none;stroke:#2b1d3a;stroke-width:3;stroke-linecap:round;pointer-events:none}
+#art .k{fill:#2b1d3a;pointer-events:none}
+nav .r{fill:#fff;stroke:#2b1d3a;stroke-width:5;stroke-linejoin:round}
+nav .l{fill:none;stroke:#2b1d3a;stroke-width:5}
+nav .k{fill:#2b1d3a}
+@keyframes pop{50%{transform:scale(1.02)}}
+#art.pop{animation:pop .2s}
+
+.modal{position:fixed;inset:0;background:rgb(20 10 40/.6);display:none;place-items:center;padding:16px;z-index:9}
+.modal.open{display:grid}
+.card{background:var(--panel);border:4px solid var(--line);border-radius:24px;padding:16px;max-width:520px;width:100%;display:grid;gap:12px;text-align:center}
+.card img{width:100%;max-height:55dvh;object-fit:contain;border-radius:14px;border:3px solid var(--line);background:#fff;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+.card h2{margin:0;font-size:24px}
+.card p{margin:0}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.row button,.row a{min-height:48px;padding:0 20px;border:3px solid var(--line);border-radius:999px;background:#fff;color:#2b1d3a;font-weight:700;display:inline-flex;align-items:center;text-decoration:none}
+.row .go{background:var(--teal);color:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ระบายสี<b>หรรษา</b></h1>
+  <span class="sp"></span>
+  <button class="pill" id="snd" aria-pressed="true">เสียง: เปิด</button>
+</header>
+<nav id="pics" aria-label="เลือกรูป"></nav>
+<main>
+  <div class="paper"><svg id="art" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="รูปสำหรับระบายสี"></svg><div class="cv" id="cv" hidden><canvas id="cc" aria-label="รูปที่อัปโหลดสำหรับระบายสี"></canvas><canvas id="lc"></canvas></div></div>
+  <aside>
+    <div class="now"><i id="nowc"></i><span>แตะสี แล้วแตะที่รูป</span></div>
+    <div class="sw" id="sw"></div>
+    <div class="cvt" id="cvt" hidden>
+      <button id="bucket" aria-pressed="true">ถังสี</button>
+      <button id="brush" aria-pressed="false">พู่กัน</button>
+      <label id="sizeL" hidden>ขนาด<input type="range" id="bsize" min="4" max="60" value="18" aria-label="ขนาดพู่กัน"></label>
+      <button id="del" class="del">ลบรูปนี้</button>
+    </div>
+    <div class="tools">
+      <button id="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 15l9-9 7 7-6 6H8z"/><path d="M9 10l6 6"/></svg>ยางลบ</button>
+      <button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>ย้อนกลับ</button>
+      <button id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>ล้างรูป</button>
+      <button id="save" class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>บันทึกรูป</button>
+    </div>
+  </aside>
+</main>
+
+<div class="libp" id="libp" hidden role="dialog" aria-modal="true" aria-labelledby="lib-h">
+  <header><h1 id="lib-h">คลัง<b>รูป</b></h1><span class="sp"></span><button class="pill" id="libx">ปิด</button></header>
+  <div class="chips" id="chips" aria-label="หมวดรูป"></div>
+  <div class="grid" id="grid"></div>
+  <p class="credit">รูปในคลังมาจาก <a href="https://openclipart.org">Openclipart</a> ใช้ได้ฟรี (CC0)</p>
+</div>
+
+<div class="modal" id="m-save" role="dialog" aria-modal="true" aria-labelledby="ms-h">
+  <div class="card">
+    <h2 id="ms-h">สวยมากเลย!</h2>
+    <img id="shot" alt="รูปที่ระบายสีแล้ว">
+    <p>iPad: กดค้างที่รูป แล้วเลือก “บันทึกลงในรูปภาพ”<br>คอม: คลิกขวาที่รูป แล้วเลือก “บันทึกรูปภาพเป็น”</p>
+    <div class="row"><a id="dl" class="go" download="my-coloring.png" href="#">ดาวน์โหลด</a><button data-close>ปิด</button></div>
+  </div>
+</div>
+<div class="modal" id="m-clear" role="dialog" aria-modal="true" aria-labelledby="mc-h">
+  <div class="card">
+    <h2 id="mc-h">ล้างสีทั้งรูปเลยไหม?</h2>
+    <p id="mc-p">กด “ย้อนกลับ” เพื่อเอาสีคืนได้</p>
+    <div class="row"><button id="yes" class="go">ล้างเลย</button><button data-close id="no">ไม่ล้าง</button></div>
+  </div>
+</div>
+
+<script src="library/manifest.js"></script>
+<script>
+{
+const f=n=>+n.toFixed(1);
+const R=d=>`<path class="r" d="${d}"/>`;
+const C=(x,y,r)=>`<circle class="r" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
+const E=(x,y,rx,ry)=>`<ellipse class="r" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+const L=d=>`<path class="l" d="${d}"/>`;
+const K=(x,y,r)=>`<circle class="k" cx="${x}" cy="${y}" r="${r}"/>`;
+const star=(x,y,o,i=o*.45)=>R(Array.from({length:10},(_,k)=>{const a=-Math.PI/2+k*Math.PI/5,r=k%2?i:o;return(k?'L':'M')+f(x+r*Math.cos(a))+' '+f(y+r*Math.sin(a))}).join('')+'Z');
+const heart=(x,y,s)=>{const p=(a,b)=>f(x+a*s)+' '+f(y+b*s);return R(`M${p(0,-6)}C${p(0,-16)} ${p(16,-16)} ${p(16,-4)}C${p(16,6)} ${p(4,12)} ${p(0,18)}C${p(-4,12)} ${p(-16,6)} ${p(-16,-4)}C${p(-16,-16)} ${p(0,-16)} ${p(0,-6)}Z`)};
+const cloud=(x,y,s)=>{const v=n=>f(n*s);return R(`M${x} ${y}a${v(15)} ${v(15)} 0 0 1 ${v(5)} ${v(-28)}a${v(20)} ${v(20)} 0 0 1 ${v(35)} ${v(-10)}a${v(18)} ${v(18)} 0 0 1 ${v(30)} ${v(12)}a${v(14)} ${v(14)} 0 0 1 0 ${v(26)}Z`)};
+const sun=(x,y,r)=>Array.from({length:8},(_,k)=>{const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a);return L(`M${f(x+c*(r+6))} ${f(y+s*(r+6))}L${f(x+c*(r+16))} ${f(y+s*(r+16))}`)}).join('')+C(x,y,r);
+const flower=(x,y,s=1)=>L(`M${x} ${y}V${f(y+48*s)}`)+R(`M${x} ${f(y+34*s)}q${f(16*s)} ${f(-16*s)} ${f(28*s)} ${f(-6*s)}q${f(-12*s)} ${f(16*s)} ${f(-28*s)} ${f(6*s)}Z`)+[0,1,2,3,4].map(k=>{const a=k*1.2566-1.5708;return C(x+13*s*Math.cos(a),y+13*s*Math.sin(a),10*s)}).join('')+C(x,y,8*s);
+const flag=(x,y)=>L(`M${x} ${y}V${y-24}`)+R(`M${x} ${y-24}L${x+26} ${y-18}L${x} ${y-12}Z`);
+
+const PICS=[
+{id:'princess',name:'เจ้าหญิง',svg:[
+ R('M0 0H400V300H0Z'),sun(345,58,26),cloud(30,110,1),cloud(240,80,.8),
+ R('M0 300Q100 270 200 290T400 285V400H0Z'),flower(50,318,1),flower(352,322,1),
+ R('M160 120Q150 88 200 70Q250 88 240 120L255 232Q200 246 145 232Z'),
+ R('M165 200L235 200L300 345Q200 370 100 345Z'),
+ R('M100 345Q200 370 300 345L306 362Q200 390 94 362Z'),
+ R('M172 165Q142 200 150 235L162 232Q158 205 182 180Z'),
+ R('M228 165Q258 200 250 235L238 232Q242 205 218 180Z'),
+ C(156,240,9),C(244,240,9),
+ R('M192 136h16v24h-16Z'),
+ R('M172 158Q200 150 228 158L235 205L165 205Z'),
+ C(200,112,34),C(181,124,6),C(219,124,6),
+ R('M166 108Q170 72 200 72Q232 72 234 108Q215 92 200 98Q185 92 166 108Z'),
+ R('M178 80L180 52L191 66L200 46L209 66L220 52L222 80Z'),
+ K(188,112,3.5),K(212,112,3.5),L('M190 127Q200 135 210 127'),
+ L('M248 234L276 202'),star(281,192,17)]},
+{id:'castle',name:'ปราสาท',svg:[
+ R('M0 0H400V320H0Z'),sun(60,60,24),cloud(260,75,1),cloud(120,115,.7),
+ R('M0 320Q120 280 220 310T400 300V400H0Z'),
+ flag(200,40),flag(95,70),flag(305,70),
+ R('M165 110h70v90h-70Z'),R('M155 110L200 40L245 110Z'),
+ R('M60 150h70v180h-70Z'),R('M50 150L95 70L140 150Z'),
+ R('M270 150h70v180h-70Z'),R('M260 150L305 70L350 150Z'),
+ R('M120 330V185h20v15h20v-15h20v15h20v-15h20v15h20v-15h20v15h20v-15V330Z'),
+ R('M175 330V280Q200 250 225 280V330Z'),C(200,150,12),
+ R('M85 215V198Q95 184 105 198V215Z'),R('M295 215V198Q305 184 315 198V215Z'),
+ R('M85 275V258Q95 244 105 258V275Z'),R('M295 275V258Q305 244 315 258V275Z'),
+ R('M140 250h22v26h-22Z'),R('M238 250h22v26h-22Z'),
+ R('M175 330L225 330L250 400L150 400Z'),C(30,352,26),C(370,352,26)]},
+{id:'unicorn',name:'ยูนิคอร์น',svg:[
+ R('M0 0H400V300H0Z'),
+ R('M20 270A180 180 0 0 1 380 270H350A150 150 0 0 0 50 270Z'),
+ R('M50 270A150 150 0 0 1 350 270H320A120 120 0 0 0 80 270Z'),
+ R('M80 270A120 120 0 0 1 320 270H290A90 90 0 0 0 110 270Z'),
+ star(60,50,14),star(340,42,12),star(200,40,10),
+ cloud(15,292,1.3),cloud(292,292,1.3),
+ R('M0 300Q200 282 400 300V400H0Z'),flower(40,322,.9),flower(365,320,.9),
+ R('M108 255Q60 240 70 300Q80 330 60 345Q110 340 105 290Q115 275 112 262Z'),
+ R('M122 280h22v68h-22Z'),R('M152 285h22v63h-22Z'),R('M212 285h22v63h-22Z'),R('M242 280h22v68h-22Z'),
+ R('M120 346h26v14h-26Z'),R('M150 346h26v14h-26Z'),R('M210 346h26v14h-26Z'),R('M240 346h26v14h-26Z'),
+ R('M240 250L265 175L305 185L280 265Z'),
+ R('M262 168Q240 180 248 200Q232 212 242 232Q228 245 240 262L258 250L275 175Z'),
+ E(190,268,85,45),
+ R('M262 170Q275 140 305 150L345 185Q352 200 335 207L300 205Q270 200 262 170Z'),
+ R('M280 152L284 128L295 152Z'),R('M292 150L306 104L310 154Z'),
+ K(305,172,4),K(337,194,2.5),L('M318 200Q326 204 334 201')]},
+{id:'mermaid',name:'นางเงือก',svg:[
+ R('M0 0H400V400H0Z'),
+ C(70,90,12),C(92,55,8),C(330,110,14),C(350,70,9),C(312,48,6),
+ R('M40 350Q18 300 45 260Q62 228 44 196Q78 228 62 266Q48 300 62 350Z'),
+ R('M350 350Q330 310 352 275Q368 248 352 220Q384 248 368 280Q354 310 372 350Z'),
+ R('M0 340Q100 320 200 345T400 335V400H0Z'),
+ R('M90 378Q110 340 130 378Z'),L('M110 374V352'),
+ R('M295 220L272 204L272 236Z'),E(322,220,30,18),K(338,215,3.5),
+ R('M168 120Q165 75 200 70Q240 75 235 120Q250 170 240 215L160 215Q152 170 168 120Z'),
+ R('M178 240Q168 295 200 330Q222 352 248 356L246 340Q222 318 228 280Q232 255 228 240Z'),
+ R('M247 356Q272 330 296 340Q280 362 296 386Q268 386 247 356Z'),
+ R('M182 160Q156 190 166 222L177 220Q172 195 192 172Z'),R('M220 160Q246 190 236 222L225 220Q230 195 210 172Z'),
+ R('M193 134h16v22h-16Z'),
+ R('M180 150Q201 142 222 150L228 230L176 230Z'),
+ R('M180 168Q201 160 223 168L224 186Q201 180 179 186Z'),
+ R('M176 228h54l-2 20h-50Z'),
+ C(171,228,8),C(231,228,8),
+ C(201,112,32),C(183,124,6),C(219,124,6),
+ R('M168 108Q172 74 201 74Q232 74 234 108Q216 92 201 98Q186 92 168 108Z'),
+ star(230,84,13),
+ K(190,112,3.5),K(212,112,3.5),L('M192 127Q201 134 210 127')]},
+{id:'icecream',name:'ไอศกรีม',svg:[
+ R('M0 0H400V360H0Z'),
+ heart(70,80,1.6),heart(330,95,1.3),star(70,250,18),star(335,250,20),C(330,180,10),C(62,168,8),
+ R('M0 360H400V400H0Z'),
+ R('M240 125L282 62L296 72L256 132Z'),
+ R('M150 220L250 220L200 380Z'),
+ C(200,140,48),
+ R('M140 225Q130 180 170 175Q200 160 230 175Q270 180 260 225Q245 235 230 225Q215 238 200 225Q185 238 170 225Q155 235 140 225Z'),
+ C(204,88,14),L('M206 75Q210 55 226 48'),
+ R('M178 120l12-4 2 6-12 4Z'),R('M212 108l10 6-3 5-10-6Z'),R('M222 145l12 2-1 6-12-2Z'),R('M172 152l10-7 3 5-10 7Z'),R('M196 132l4 11-6 2-4-11Z')]},
+{id:'butterfly',name:'ผีเสื้อ',svg:[
+ R('M0 0H400V300H0Z'),sun(340,55,22),cloud(30,70,.8),
+ R('M0 300Q100 285 200 300T400 295V400H0Z'),
+ flower(60,300,1.2),flower(140,322,1),flower(270,316,1.1),flower(350,302,1.3),
+ R('M196 150Q120 60 78 88Q58 140 120 162Z'),R('M204 150Q280 60 322 88Q342 140 280 162Z'),
+ R('M196 156Q130 168 120 215Q150 242 196 172Z'),R('M204 156Q270 168 280 215Q250 242 204 172Z'),
+ C(115,115,13),C(285,115,13),C(150,200,9),C(250,200,9),
+ E(200,162,9,42),C(200,114,12),
+ L('M196 104Q186 82 176 76'),L('M204 104Q214 82 224 76'),K(176,76,4),K(224,76,4)]},
+{id:'rocket',name:'จรวด',svg:[
+ R('M0 0H400V400H0Z'),
+ C(70,70,30),C(60,62,7),C(82,82,5),
+ star(150,50,10),star(330,60,12),star(40,200,9),star(110,300,11),star(300,175,8),
+ C(320,305,50),
+ R('M250 318Q320 270 392 292Q396 302 388 306Q322 292 256 328Q246 326 250 318Z'),
+ R('M178 300Q200 385 222 300Z'),R('M188 300Q200 345 212 300Z'),
+ R('M170 230L135 300L172 290Z'),R('M230 230L265 300L228 290Z'),
+ R('M170 300V150Q170 90 200 55Q230 90 230 150V300Z'),
+ R('M182 95Q190 72 200 55Q210 72 218 95Q200 88 182 95Z'),
+ C(200,160,22),C(200,160,13),
+ R('M170 230h60v18h-60Z')]}
+];
+PICS.forEach(p=>p.svg=p.svg.join(''));
+
+const COLORS=['#ff3b30','#ff8a00','#ffd60a','#9be22d','#34c759','#1f8a4c','#00c7be','#5ac8fa','#007aff','#1e3a8a','#8e44ec','#c7a4ff','#ff6fb5','#ffc2dd','#e91e8c','#ffcba4','#f9d7b9','#d9a074','#8d5a3b','#7a4a21','#e0b100','#ffffff','#9aa0a6','#2b2b2b'];
+
+const $=s=>document.querySelector(s);
+const art=$('#art'),pics=$('#pics'),sw=$('#sw');
+const LIB=Array.isArray(window.LIBRARY)?window.LIBRARY:[];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KEY='rabaisi.v1.';
+let cur=store.get(KEY+'pic')||'princess',color=store.get(KEY+'color')||'#ff6fb5',erasing=false,sound=store.get(KEY+'sound')!==false;
+let regions=[],fills=[],undo=[];
+
+const thumb=(p,fl)=>`<svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg>`;
+function paintThumb(id){
+  const b=pics.querySelector(`[data-id="${id}"] svg`);if(!b)return;
+  const fl=store.get(KEY+id)||[];
+  b.querySelectorAll('.r').forEach((el,i)=>{if(fl[i])el.style.fill=fl[i]});
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let UP=[];
+function renderNav(){
+  pics.innerHTML=(LIB.length?`<button class="add lib" id="libo"><b>${LIB.length}</b>คลังรูป</button>`:'')
+    +`<label class="add" title="เพิ่มรูปของฉัน"><b>+</b>เพิ่มรูป<input type="file" id="file" accept="image/*" multiple aria-label="เพิ่มรูปของฉัน"></label>`
+    +UP.map(u=>`<button data-id="${esc(u.id)}"><img src="${esc(u.src)}" alt=""><span>${esc(u.name)}</span></button>`).join('')
+    +PICS.map(p=>`<button data-id="${p.id}">${thumb(p)}<span>${p.name}</span></button>`).join('');
+  PICS.forEach(p=>paintThumb(p.id));markNav();
+}
+function markNav(){pics.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===cur))}
+const isUp=id=>/^u-/.test(id);
+
+/* ---------- my pictures: stored in IndexedDB ---------- */
+const idb=(()=>{let p;
+  const op=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rabaisi',1);r.onupgradeneeded=()=>r.result.createObjectStore('pics',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(m,fn)=>op().then(db=>new Promise((res,rej)=>{const t=db.transaction('pics',m),q=fn(t.objectStore('pics'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:id=>tx('readwrite',s=>s.delete(id))};
+})();
+
+/* ---------- canvas mode for uploaded line art ---------- */
+const cv=$('#cv'),cc=$('#cc'),lc=$('#lc'),cx=cc.getContext('2d',{willReadFrequently:true}),lx=lc.getContext('2d',{willReadFrequently:true});
+let W=0,H=0,wall=null,tool='bucket',cundo=[],saveT=null,drawing=null;
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const fileToImg=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),1000)};i.onerror=rej;i.src=u});
+const srcToImg=s=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=s});
+
+function shrink(img){ // scale to max 1400px, flatten on white, return PNG data URL
+  const s=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/png');
+}
+function prepLines(img){
+  W=img.naturalWidth;H=img.naturalHeight;cc.width=lc.width=W;cc.height=lc.height=H;
+  lx.fillStyle='#fff';lx.fillRect(0,0,W,H);lx.drawImage(img,0,0);
+  const d=lx.getImageData(0,0,W,H),p=d.data;wall=new Uint8Array(W*H);
+  for(let i=0,j=0;i<p.length;i+=4,j++){
+    const l=.3*p[i]+.59*p[i+1]+.11*p[i+2];
+    wall[j]=l<170?1:0;
+    p[i]=p[i+1]=p[i+2]=20;p[i+3]=l<235?Math.min(255,(255-l)*1.3):0;
+  }
+  lx.clearRect(0,0,W,H);lx.putImageData(d,0,0);
+  cv.style.setProperty('--ar',W/H);
+}
+function bucket(x,y,rgb){
+  const N=W*H,i0=y*W+x;if(wall[i0])return false;
+  const reg=new Uint8Array(N),st=[i0];reg[i0]=1;
+  while(st.length){const i=st.pop(),px=i%W;
+    if(px>0&&!reg[i-1]&&!wall[i-1]){reg[i-1]=1;st.push(i-1)}
+    if(px<W-1&&!reg[i+1]&&!wall[i+1]){reg[i+1]=1;st.push(i+1)}
+    if(i>=W&&!reg[i-W]&&!wall[i-W]){reg[i-W]=1;st.push(i-W)}
+    if(i<N-W&&!reg[i+W]&&!wall[i+W]){reg[i+W]=1;st.push(i+W)}}
+  for(let k=2;k<5;k++){ // grow under the dark lines so no white halo is left
+    for(let i=0;i<N;i++){if(reg[i]||!wall[i])continue;const px=i%W,v=k-1;
+      if((px>0&&reg[i-1]===v)||(px<W-1&&reg[i+1]===v)||(i>=W&&reg[i-W]===v)||(i<N-W&&reg[i+W]===v))reg[i]=k}}
+  const d=cx.getImageData(0,0,W,H),p=d.data;
+  for(let i=0;i<N;i++)if(reg[i]){const o=i*4;p[o]=rgb[0];p[o+1]=rgb[1];p[o+2]=rgb[2];p[o+3]=255}
+  cx.putImageData(d,0,0);return true;
+}
+function pushC(){cundo.push(cx.getImageData(0,0,W,H));if(cundo.length>12)cundo.shift()}
+let pend=null;
+function saveSoon(){
+  const it=UP.find(u=>u.id===cur);if(!it)return;clearTimeout(saveT);
+  pend=()=>{pend=null;it.color=cc.toDataURL('image/png');idb.put(it).catch(()=>{})};
+  saveT=setTimeout(pend,500);
+}
+function flush(){clearTimeout(saveT);if(pend)pend()}
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+function setMode(up){
+  art.toggleAttribute('hidden',up);cv.hidden=!up;$('#cvt').hidden=!up;
+}
+async function loadUp(it){
+  flush();cur=it.id;store.set(KEY+'pic',cur);setMode(true);markNav();cundo=[];
+  const img=await srcToImg(it.src);prepLines(img);
+  cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+  if(it.color){try{cx.drawImage(await srcToImg(it.color),0,0,W,H)}catch(e){}}
+}
+function select(id){const u=UP.find(x=>x.id===id);if(u)loadUp(u);else load(PICS.find(p=>p.id===id)?id:'princess')}
+const pos=e=>{const r=cc.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cc.addEventListener('pointerdown',e=>{
+  if(!W)return;e.preventDefault();
+  const[x,y]=pos(e),col=erasing?'#ffffff':color;
+  if(tool==='bucket'){
+    const xi=Math.floor(x),yi=Math.floor(y);if(xi<0||yi<0||xi>=W||yi>=H)return;
+    const snap=cx.getImageData(0,0,W,H);
+    if(bucket(xi,yi,hexRGB(col))){cundo.push(snap);if(cundo.length>12)cundo.shift();blip();saveSoon()}
+    return;
+  }
+  pushC();try{cc.setPointerCapture(e.pointerId)}catch(_){}
+  drawing=[x,y];
+  cx.strokeStyle=cx.fillStyle=col;cx.lineCap=cx.lineJoin='round';
+  cx.lineWidth=+$('#bsize').value*W/cc.getBoundingClientRect().width;
+  cx.beginPath();cx.arc(x,y,cx.lineWidth/2,0,7);cx.fill();
+});
+cc.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  cx.beginPath();cx.moveTo(drawing[0],drawing[1]);
+  for(const ev of (evs.length?evs:[e])){const p=pos(ev);cx.lineTo(p[0],p[1]);drawing=p}
+  cx.stroke();
+});
+const endStroke=()=>{if(drawing){drawing=null;saveSoon()}};
+cc.addEventListener('pointerup',endStroke);cc.addEventListener('pointercancel',endStroke);
+function setTool(t){tool=t;$('#bucket').setAttribute('aria-pressed',t==='bucket');$('#brush').setAttribute('aria-pressed',t==='brush');$('#sizeL').hidden=t!=='brush';cv.classList.toggle('brush',t==='brush')}
+$('#bucket').addEventListener('click',()=>setTool('bucket'));
+$('#brush').addEventListener('click',()=>setTool('brush'));
+
+pics.addEventListener('change',async e=>{
+  if(e.target.id!=='file')return;
+  const files=[...e.target.files];e.target.value='';let first=null;
+  for(const f of files){
+    try{
+      const src=shrink(await fileToImg(f));
+      const it={id:'u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:(f.name||'').replace(/\.[^.]+$/,'').slice(0,20)||'รูปของฉัน',src,color:null,t:Date.now()};
+      UP.unshift(it);first=first||it;idb.put(it).catch(()=>{});
+    }catch(err){}
+  }
+  renderNav();if(first)loadUp(UP[0]);
+});
+
+function load(id){
+  flush();setMode(false);
+  cur=id;store.set(KEY+'pic',id);
+  const p=PICS.find(x=>x.id===id);
+  art.innerHTML=p.svg;
+  regions=[...art.querySelectorAll('.r')];
+  fills=store.get(KEY+id)||[];
+  regions.forEach((el,i)=>{el.dataset.i=i;if(fills[i])el.style.fill=fills[i]});
+  undo=[];
+  pics.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
+  art.setAttribute('aria-label','รูป'+p.name+'สำหรับระบายสี');
+}
+function setFill(i,c){fills[i]=c||null;regions[i].style.fill=c||''}
+function persist(){store.set(KEY+cur,fills);paintThumb(cur)}
+
+sw.innerHTML=COLORS.map(c=>`<button style="--c:${c}" data-c="${c}" aria-label="สี ${c}"></button>`).join('')+`<label title="เลือกสีเอง">+<input type="color" id="pick" aria-label="เลือกสีเอง"></label>`;
+function pickColor(c){
+  color=c;erasing=false;store.set(KEY+'color',c);
+  $('#erase').setAttribute('aria-pressed',false);
+  sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+  $('#nowc').style.setProperty('--c',c);
+}
+
+let ac;
+function blip(){
+  if(!sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime,fq=420+Math.random()*420;
+    o.type='sine';o.frequency.setValueAtTime(fq,t);o.frequency.exponentialRampToValueAtTime(fq*1.8,t+.12);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.25);
+  }catch(e){}
+}
+
+art.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.r');if(!el)return;
+  e.preventDefault();
+  const i=+el.dataset.i,nc=erasing?null:color;
+  if((fills[i]||null)===nc)return;
+  undo.push([[i,fills[i]||null]]);if(undo.length>200)undo.shift();
+  setFill(i,nc);persist();blip();
+  art.classList.remove('pop');void art.getBoundingClientRect();art.classList.add('pop');
+});
+pics.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='libo')openLib();else select(b.dataset.id)});
+
+/* ---------- picture library (files in library/, list in library/manifest.js) ---------- */
+const CATN={all:'ทั้งหมด',princess:'เจ้าหญิง & แฟนตาซี',animals:'สัตว์',dino:'ไดโนเสาร์ & มังกร',vehicles:'ยานพาหนะ',holiday:'เทศกาล',nature:'ดอกไม้ & ธรรมชาติ',food:'ขนม & อาหาร',kids:'เด็ก & การ์ตูน'};
+const CATS1={princess:'แฟนตาซี',animals:'สัตว์',dino:'ไดโนเสาร์',vehicles:'ยานพาหนะ',holiday:'เทศกาล',nature:'ธรรมชาติ',food:'ขนม',kids:'การ์ตูน'};
+let libCat='all';
+function renderLib(){
+  const n=c=>c==='all'?LIB.length:LIB.filter(x=>x.c===c).length;
+  $('#chips').innerHTML=Object.keys(CATN).filter(c=>n(c)).map(c=>`<button data-cat="${c}" aria-pressed="${c===libCat}">${CATN[c]} <small>${n(c)}</small></button>`).join('');
+  $('#grid').innerHTML=LIB.filter(x=>libCat==='all'||x.c===libCat).map(x=>`<button data-lib="${esc(x.id)}" aria-label="${CATN[x.c]||''}"><img loading="lazy" src="${esc(x.t)}" alt=""></button>`).join('');
+}
+function openLib(){renderLib();$('#libp').hidden=false;$('#grid').scrollTop=0}
+const closeLib=()=>{$('#libp').hidden=true};
+$('#libx').addEventListener('click',closeLib);
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){libCat=b.dataset.cat;renderLib();$('#grid').scrollTop=0}});
+$('#grid').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const x=LIB.find(l=>l.id===b.dataset.lib);if(!x)return;
+  const uid='u-lib'+x.id;let it=UP.find(u=>u.id===uid);
+  if(!it){it={id:uid,name:CATS1[x.c]||'คลังรูป',src:x.f,color:null,t:Date.now()};UP.unshift(it);idb.put(it).catch(()=>{});renderNav()}
+  closeLib();loadUp(it);
+  pics.querySelector('[aria-current=true]')?.scrollIntoView({inline:'nearest',block:'nearest'});
+});
+sw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickColor(b.dataset.c)});
+$('#pick').addEventListener('input',e=>pickColor(e.target.value));
+$('#erase').addEventListener('click',()=>{erasing=!erasing;$('#erase').setAttribute('aria-pressed',erasing);if(erasing)sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',false));else pickColor(color)});
+$('#undo').addEventListener('click',()=>{
+  if(isUp(cur)){const s=cundo.pop();if(s){cx.putImageData(s,0,0);saveSoon()}return}
+  const s=undo.pop();if(!s)return;s.forEach(([i,c])=>setFill(i,c));persist();
+});
+
+const open=id=>$(id).classList.add('open'),close=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)close()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();closeLib()}if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#undo').click()}});
+let onYes=null;
+function ask(h,p,yes,no,fn){$('#mc-h').textContent=h;$('#mc-p').textContent=p;$('#yes').textContent=yes;$('#no').textContent=no;onYes=fn;open('#m-clear')}
+$('#yes').addEventListener('click',()=>{const f=onYes;onYes=null;close();if(f)f()});
+$('#clear').addEventListener('click',()=>{
+  if(isUp(cur)){ask('ล้างสีทั้งรูปเลยไหม?','กด “ย้อนกลับ” เพื่อเอาสีคืนได้','ล้างเลย','ไม่ล้าง',()=>{pushC();cx.fillStyle='#fff';cx.fillRect(0,0,W,H);saveSoon()});return}
+  if(!fills.some(Boolean))return;
+  ask('ล้างสีทั้งรูปเลยไหม?','กด “ย้อนกลับ” เพื่อเอาสีคืนได้','ล้างเลย','ไม่ล้าง',()=>{
+    const s=[];fills.forEach((c,i)=>{if(c)s.push([i,c])});
+    if(s.length)undo.push(s);
+    regions.forEach((_,i)=>setFill(i,null));fills=[];persist();
+  });
+});
+$('#del').addEventListener('click',()=>{
+  const it=UP.find(u=>u.id===cur);if(!it)return;
+  ask('ลบรูปนี้ออกไหม?','รูปและสีที่ระบายไว้ในรูปนี้จะหายไป เอาคืนไม่ได้','ลบรูป','ไม่ลบ',()=>{
+    clearTimeout(saveT);pend=null;UP=UP.filter(u=>u!==it);idb.del(it.id).catch(()=>{});
+    renderNav();select(UP[0]?UP[0].id:'princess');
+  });
+});
+$('#snd').addEventListener('click',()=>{sound=!sound;store.set(KEY+'sound',sound);$('#snd').setAttribute('aria-pressed',sound);$('#snd').textContent='เสียง: '+(sound?'เปิด':'ปิด');if(sound)blip()});
+$('#snd').setAttribute('aria-pressed',sound);$('#snd').textContent='เสียง: '+(sound?'เปิด':'ปิด');
+
+function showShot(o){
+  let png;try{png=o.toDataURL('image/png')}catch(e){return}
+  lastBlob=null;try{o.toBlob(b=>lastBlob=b,'image/png')}catch(e){}
+  $('#shot').src=png;$('#dl').href=png;$('#dl').download='coloring-'+cur+'.png';
+  open('#m-save');
+}
+$('#save').addEventListener('click',()=>{
+  if(isUp(cur)){
+    if(!W)return;
+    const o=document.createElement('canvas');o.width=W;o.height=H;
+    const x=o.getContext('2d');x.drawImage(cc,0,0);x.drawImage(lc,0,0);
+    showShot(o);return;
+  }
+  const c=art.cloneNode(true);
+  c.setAttribute('width',1200);c.setAttribute('height',1200);
+  c.querySelectorAll('.r').forEach(el=>{el.setAttribute('fill',el.style.fill||'#fff');el.setAttribute('stroke','#2b1d3a');el.setAttribute('stroke-width',3);el.setAttribute('stroke-linejoin','round');el.removeAttribute('style')});
+  c.querySelectorAll('.l').forEach(el=>{el.setAttribute('fill','none');el.setAttribute('stroke','#2b1d3a');el.setAttribute('stroke-width',3);el.setAttribute('stroke-linecap','round')});
+  c.querySelectorAll('.k').forEach(el=>el.setAttribute('fill','#2b1d3a'));
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));
+  const img=new Image();
+  img.onload=()=>{
+    const o=document.createElement('canvas');o.width=o.height=1200;
+    const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,1200);x.drawImage(img,0,0,1200,1200);
+    showShot(o);
+  };
+  img.src=url;
+});
+
+let lastBlob=null,dls=null;
+if(window.claude&&claude.use){$('#dl').hidden=true;claude.use('downloads').then(d=>{dls=d;if(d)$('#dl').hidden=false}).catch(()=>{})}
+$('#dl').addEventListener('click',async e=>{
+  if(!dls)return;
+  e.preventDefault();
+  if(!lastBlob)return;
+  try{await dls.save({filename:'coloring-'+cur+'.png',data:lastBlob})}catch(err){}
+});
+
+const want=cur;
+renderNav();pickColor(color);load(PICS.find(p=>p.id===want)?want:'princess');
+idb.all().then(list=>{
+  UP=(list||[]).sort((a,b)=>b.t-a.t);renderNav();
+  if(UP.find(u=>u.id===want))loadUp(UP.find(u=>u.id===want));
+}).catch(()=>{}).finally(()=>pics.querySelector('[aria-current=true]')?.scrollIntoView({inline:'nearest',block:'nearest'}));
+}
+</script>
+</body>
+</html>
